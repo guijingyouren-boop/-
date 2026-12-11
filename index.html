@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>5-SPIN GOD | 脳汁パチンコ風スロット</title>
+<style>
+  :root {
+    --bg-dark: #09090f;
+    --panel-bg: #141422;
+    --led-color: #ffffff;
+    --led-glow: rgba(255, 255, 255, 0.4);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: #050508;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* パチンコ筐体メインフレーム */
+  #cabinet {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    min-height: calc(100dvh - 64px);
+    background: radial-gradient(circle at 50% 25%, #1d1a36 0%, #0b0b14 75%);
+    border-left: 7px solid var(--led-color);
+    border-right: 7px solid var(--led-color);
+    border-top: 8px solid var(--led-color);
+    border-bottom: 8px solid var(--led-color);
+    box-shadow: inset 0 0 28px var(--led-glow), 0 0 24px var(--led-glow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 12px 10px;
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  /* LED状態クラス */
+  #cabinet.led-white { --led-color: #e2e8f0; --led-glow: rgba(226, 232, 240, 0.35); }
+  #cabinet.led-blue { --led-color: #38bdf8; --led-glow: rgba(56, 189, 248, 0.65); }
+  #cabinet.led-green { --led-color: #4ade80; --led-glow: rgba(74, 222, 128, 0.75); }
+  #cabinet.led-red { --led-color: #ff2a55; --led-glow: rgba(255, 42, 85, 0.9); animation: pulseLed 0.25s infinite alternate; }
+  #cabinet.led-gold { --led-color: #ffd700; --led-glow: rgba(255, 215, 0, 0.95); animation: pulseLed 0.18s infinite alternate; }
+  #cabinet.led-rainbow {
+    animation: rainbowBorder 0.6s linear infinite;
+  }
+  #cabinet.fever-bg {
+    background: radial-gradient(circle at 50% 30%, #5c1916 0%, #2b0918 55%, #0c0512 100%);
+  }
+
+  @keyframes pulseLed {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.45); }
+  }
+  @keyframes rainbowBorder {
+    0% { border-color: #ff2a55; box-shadow: inset 0 0 35px #ff2a55, 0 0 30px #ff2a55; }
+    20% { border-color: #ffd700; box-shadow: inset 0 0 35px #ffd700, 0 0 30px #ffd700; }
+    40% { border-color: #4ade80; box-shadow: inset 0 0 35px #4ade80, 0 0 30px #4ade80; }
+    60% { border-color: #38bdf8; box-shadow: inset 0 0 35px #38bdf8, 0 0 30px #38bdf8; }
+    80% { border-color: #c084fc; box-shadow: inset 0 0 35px #c084fc, 0 0 30px #c084fc; }
+    100% { border-color: #ff2a55; box-shadow: inset 0 0 35px #ff2a55, 0 0 30px #ff2a55; }
+  }
+
+  /* 激震バイブ */
+  .vibrate {
+    animation: shakeHard 0.08s infinite !important;
+  }
+  @keyframes shakeHard {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-5px, 4px) rotate(-0.8deg); }
+    50% { transform: translate(5px, -4px) rotate(0.8deg); }
+    75% { transform: translate(-4px, -3px) rotate(-0.5deg); }
+    100% { transform: translate(4px, 3px) rotate(0.5deg); }
+  }
+
+  /* サイドLEDドットストリップ */
+  .side-leds {
+    position: absolute;
+    top: 10px;
+    bottom: 10px;
+    width: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .side-leds.left { left: 2px; }
+  .side-leds.right { right: 2px; }
+  .led-dot {
+    width: 6px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--led-color);
+    box-shadow: 0 0 8px var(--led-color);
+    opacity: 0.85;
+  }
+
+  /* 上部V字天板ランプ */
+  .top-v-lamp {
+    width: 66%;
+    height: 12px;
+    margin: 0 auto 6px;
+    background: linear-gradient(90deg, transparent, var(--led-color), transparent);
+    clip-path: polygon(0 0, 100% 0, 82% 100%, 18% 100%);
+    box-shadow: 0 4px 16px var(--led-glow);
+  }
+
+  /* ヘッダー：残回転＆称号ランク強調 */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  .spins-box {
+    background: rgba(15, 18, 32, 0.9);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px;
+    padding: 6px 10px;
+    min-width: 96px;
+    text-align: center;
+  }
+  .spins-label {
+    font-size: 10px;
+    color: #94a3b8;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .spins-dots {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .spin-orb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #1e293b;
+    border: 1px solid #475569;
+  }
+  .spin-orb.active {
+    background: radial-gradient(circle at 30% 30%, #fff, #38bdf8);
+    box-shadow: 0 0 8px #38bdf8;
+    border-color: #fff;
+  }
+  .spin-orb.fever {
+    background: radial-gradient(circle at 30% 30%, #fff, #fbbf24, #ef4444);
+    box-shadow: 0 0 10px #fbbf24;
+    border-color: #fef08a;
+  }
+
+  /* 右上ランク強調バッジ */
+  .rank-badge {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #27201c 0%, #171311 100%);
+    border: 2px solid #b45309;
+    border-radius: 12px;
+    padding: 4px 10px;
+    box-shadow: 0 0 12px rgba(180, 83, 9, 0.4);
+    transition: all 0.25s;
+  }
+  .rank-badge.rank-B { border-color: #38bdf8; background: linear-gradient(135deg, #0f2942, #091524); box-shadow: 0 0 14px rgba(56,189,248,0.5); }
+  .rank-badge.rank-A { border-color: #a855f7; background: linear-gradient(135deg, #2e1065, #170736); box-shadow: 0 0 16px rgba(168,85,247,0.6); }
+  .rank-badge.rank-S { border-color: #f59e0b; background: linear-gradient(135deg, #451a03, #240d02); box-shadow: 0 0 18px rgba(245,158,11,0.75); }
+  .rank-badge.rank-SS { border-color: #ff2a55; background: linear-gradient(135deg, #4c0519, #24020b); box-shadow: 0 0 22px rgba(255,42,85,0.85); }
+  .rank-badge.rank-GOD {
+    border-color: #fde047;
+    background: linear-gradient(135deg, #713f12, #991b1b, #581c87);
+    box-shadow: 0 0 26px rgba(253, 224, 71, 0.95);
+    animation: pulseLed 0.35s infinite alternate;
+  }
+  .rank-avatar-mini {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.45);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .rank-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .rank-sub {
+    font-size: 9px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .rank-name {
+    font-size: 15px;
+    font-weight: 900;
+    color: #fbbf24;
+    white-space: nowrap;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  }
+  .rank-badge.rank-C .rank-name { color: #d97706; }
+  .rank-badge.rank-B .rank-name { color: #7dd3fc; }
+  .rank-badge.rank-A .rank-name { color: #e879f9; }
+  .rank-badge.rank-S .rank-name { color: #fde047; }
+  .rank-badge.rank-SS .rank-name { color: #fda4af; }
+  .rank-badge.rank-GOD .rank-name {
+    background: linear-gradient(90deg, #fef08a, #ffffff, #f472b6, #fef08a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 16px;
+  }
+
+  /* スコア表示エリア */
+  .score-stage {
+    position: relative;
+    text-align: center;
+    margin: 6px 0;
+    padding: 10px 8px;
+    background: rgba(8, 10, 20, 0.85);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    z-index: 5;
+  }
+  .mode-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: #1e293b;
+    color: #94a3b8;
+    margin-bottom: 2px;
+    letter-spacing: 0.08em;
+  }
+  .mode-pill.fever {
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #ef4444);
+    color: #fff;
+    box-shadow: 0 0 14px #f59e0b;
+    animation: pulseLed 0.25s infinite alternate;
+  }
+  .score-value {
+    font-size: 38px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(255,255,255,0.35);
+    line-height: 1.1;
+  }
+  .score-value span {
+    font-size: 16px;
+    color: #fbbf24;
+    margin-left: 3px;
+  }
+  .delta-popup {
+    height: 20px;
+    font-size: 15px;
+    font-weight: 900;
+    margin-top: 2px;
+  }
+
+  /* 視覚確率ルーレットバー */
+  .roulette-section {
+    position: relative;
+    margin: 4px 0 8px;
+    z-index: 5;
+  }
+  .roulette-pointer {
+    width: 0;
+    height: 0;
+    border-left: 11px solid transparent;
+    border-right: 11px solid transparent;
+    border-top: 16px solid #ff2a55;
+    filter: drop-shadow(0 0 6px #fff);
+    position: relative;
+    left: 0%;
+    transform: translateX(-50%);
+    margin-bottom: 3px;
+  }
+  .roulette-bar {
+    display: flex;
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+  }
+  .seg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 12px;
+    line-height: 1.1;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    transition: width 0.25s ease;
+    overflow: hidden;
+  }
+  .seg small { font-size: 9px; opacity: 0.9; }
+  .seg-skull { background: linear-gradient(180deg, #991b1b, #450a0a); }
+  .seg-small { background: linear-gradient(180deg, #0284c7, #0c4a6e); }
+  .seg-big   { background: linear-gradient(180deg, #16a34a, #064e3b); }
+  .seg-fever { background: linear-gradient(180deg, #f59e0b, #b45309); color: #fef08a; }
+
+  .legend-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #cbd5e1;
+    margin-top: 5px;
+    padding: 0 2px;
+  }
+
+  /* SPINボタン＆カスタム切替 */
+  .action-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 6;
+  }
+  #spinBtn {
+    width: 100%;
+    padding: 15px 10px;
+    border: none;
+    border-radius: 16px;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    color: #1a0b00;
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #d97706 100%);
+    box-shadow: 0 6px 0 #78350f, 0 10px 24px rgba(245, 158, 11, 0.5);
+    cursor: pointer;
+    transition: transform 0.06s;
+  }
+  #spinBtn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #78350f, 0 4px 12px rgba(245, 158, 11, 0.5);
+  }
+  #spinBtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  #spinBtn.fever-btn {
+    background: linear-gradient(180deg, #fff 0%, #ff2a55 50%, #991b1b 100%);
+    color: #fff;
+    box-shadow: 0 6px 0 #4c0519, 0 0 26px #ff2a55;
+  }
+
+  /* 折りたたみ時の小型カスタム表示ボタン */
+  #showCustomBtn {
+    display: none;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  /* 脳汁演出カスタムパネル */
+  #customPanel {
+    width: 100%;
+    background: rgba(15, 20, 36, 0.92);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    padding: 8px 10px;
+    z-index: 6;
+  }
+  .custom-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .custom-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+  #hideCustomBtn {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #cbd5e1;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .custom-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .toggle-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 4px;
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn .state {
+    display: block;
+    font-size: 11px;
+    margin-top: 2px;
+    color: #64748b;
+  }
+  .toggle-btn.on {
+    background: linear-gradient(180deg, #3b0764, #1e1b4b);
+    border-color: #f472b6;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(244, 114, 182, 0.45);
+  }
+  .toggle-btn.on .state {
+    color: #fde047;
+  }
+
+  /* オーバーレイ演出群 */
+  #flashOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 20;
+  }
+  @keyframes flashRed {
+    0% { opacity: 0.9; background: radial-gradient(circle, transparent 30%, #ff0033 100%); }
+    100% { opacity: 0; background: transparent; }
+  }
+  @keyframes flashRainbow {
+    0% { opacity: 0.95; background: linear-gradient(45deg, #ff2a55, #ffd700, #4ade80, #38bdf8); }
+    100% { opacity: 0; }
+  }
+
+  /* プチュンブラックアウト */
+  #blackoutOverlay {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+  }
+  .puchun-line {
+    width: 100%;
+    height: 3px;
+    background: #fff;
+    box-shadow: 0 0 20px #fff;
+    animation: puchunClose 0.25s forwards;
+  }
+  @keyframes puchunClose {
+    0% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(0); opacity: 0; }
+  }
+
+  /* 群予告レイヤー */
+  #gunLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 25;
+  }
+  .gun-item {
+    position: absolute;
+    font-size: 26px;
+    white-space: nowrap;
+    filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.9));
+    animation: gunRun 1.15s linear forwards;
+  }
+  @keyframes gunRun {
+    from { transform: translateX(460px); }
+    to { transform: translateX(-120px); }
+  }
+
+  /* お金SVGカットイン */
+  #moneyCutin {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 28;
+    animation: popScale 0.65s ease-out forwards;
+  }
+  @keyframes popScale {
+    0% { transform: scale(0.3); opacity: 0; }
+    35% { transform: scale(1.1); opacity: 1; }
+    80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.15); opacity: 0; }
+  }
+
+  /* 規定スコア突破バナー */
+  #milestoneBanner {
+    position: absolute;
+    top: 34%;
+    left: -100%;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, #dc2626, #f59e0b, #dc2626, transparent);
+    border-top: 2px solid #fef08a;
+    border-bottom: 2px solid #fef08a;
+    padding: 8px 0;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 6px #000;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .banner-slide {
+    animation: slideAcross 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes slideAcross {
+    0% { left: 100%; }
+    20% { left: 0%; }
+    80% { left: 0%; }
+    100% { left: -100%; }
+  }
+
+  /* ランク昇格カットイン（人物SVG付き） */
+  #rankCutin {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(251,191,36,0.92) 0%, rgba(120,53,15,0.96) 65%, rgba(0,0,0,0.98) 100%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    z-index: 35;
+    pointer-events: none;
+  }
+  .cutin-tag {
+    background: #000;
+    color: #fde047;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 3px 14px;
+    border-radius: 999px;
+    border: 1px solid #fde047;
+    margin-bottom: 6px;
+  }
+  .cutin-char {
+    width: 130px;
+    height: 130px;
+    margin: 4px 0;
+    filter: drop-shadow(0 6px 16px rgba(0,0,0,0.8));
+  }
+  .cutin-rank-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 3px 8px #000;
+  }
+  .cutin-serif {
+    margin-top: 6px;
+    background: rgba(0,0,0,0.75);
+    border: 1px solid #fef08a;
+    border-radius: 10px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fef08a;
+  }
+
+  /* リザルトモーダル */
+  #resultModal {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 14, 0.94);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    text-align: center;
+    z-index: 50;
+  }
+  .res-char {
+    width: 116px;
+    height: 116px;
+    border-radius: 18px;
+    background: radial-gradient(circle, #334155, #0f172a);
+    border: 2px solid #fbbf24;
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .res-rank {
+    font-size: 24px;
+    font-weight: 900;
+    color: #fbbf24;
+  }
+  .res-score {
+    font-size: 34px;
+    font-weight: 900;
+    margin: 6px 0 14px;
+  }
+  #retryBtn {
+    width: 100%;
+    max-width: 280px;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #4ade80, #16a34a);
+    color: #052e16;
+    font-size: 18px;
+    font-weight: 900;
+    box-shadow: 0 5px 0 #14532d;
+    cursor: pointer;
+  }
+
+  /* 収益化バナー広告スペース（320x50） */
+  #ad-banner-container {
+    width: 100%;
+    max-width: 440px;
+    min-height: 54px;
+    background: #0b0b12;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 0;
+  }
+  .ad-placeholder {
+    width: 320px;
+    height: 50px;
+    border: 1px dashed #334155;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: #475569;
+  }
+</style>
+</head>
+<body>
+
+<div id="cabinet" class="led-white">
+  <!-- サイドLED -->
+  <div class="side-leds left" id="leftLeds"></div>
+  <div class="side-leds right" id="rightLeds"></div>
+
+  <!-- 上部V字天板ランプ -->
+  <div class="top-v-lamp"></div>
+
+  <!-- ヘッダー -->
+  <div class="header">
+    <div class="spins-box">
+      <div class="spins-label">残り回転数</div>
+      <div class="spins-dots" id="spinsDots"></div>
+    </div>
+    <div class="rank-badge rank-C" id="rankBadge">
+      <div class="rank-avatar-mini" id="headerAvatar"></div>
+      <div class="rank-info">
+        <span class="rank-sub">現在の称号ランク</span>
+        <span class="rank-name" id="headerRankName">Cランク 養分</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- スコア表示 -->
+  <div class="score-stage">
+    <div class="mode-pill" id="modePill">NORMAL MODE</div>
+    <div class="score-value" id="scoreDisplay">1,000<span>PT</span></div>
+    <div class="delta-popup" id="deltaDisplay"></div>
+  </div>
+
+  <!-- 視覚確率ルーレットバー -->
+  <div class="roulette-section">
+    <div class="roulette-pointer" id="pointer"></div>
+    <div class="roulette-bar" id="rouletteBar"></div>
+    <div class="legend-row">
+      <span>💀半減</span>
+      <span>💰小当たり(×1.5)</span>
+      <span>💎大当たり(×3)</span>
+      <span>🔥FEVER(×5)</span>
+    </div>
+  </div>
+
+  <!-- アクション＆カスタム -->
+  <div class="action-area">
+    <button id="spinBtn">SPIN START!</button>
+    <button id="showCustomBtn">🎛️ カスタム表示</button>
+
+    <div id="customPanel">
+      <div class="custom-header">
+        <span class="custom-title">🎛️ 脳汁演出カスタム</span>
+        <button id="hideCustomBtn">✕ 隠す</button>
+      </div>
+      <div class="custom-grid">
+        <button class="toggle-btn on" id="optSakibare">
+          🔴 先バレ
+          <span class="state">ON</span>
+        </button>
+        <button class="toggle-btn" id="optIppatsu">
+          ⚡ 一発告知
+          <span class="state">OFF</span>
+        </button>
+        <button class="toggle-btn" id="optPuchun">
+          🌑 逆転特化
+          <span class="state">OFF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 演出用レイヤー -->
+  <div id="flashOverlay"></div>
+  <div id="gunLayer"></div>
+
+  <div id="moneyCutin">
+    <svg width="240" height="150" viewBox="0 0 240 150">
+      <defs>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#b45309"/>
+        </linearGradient>
+      </defs>
+      <!-- 札束の扇 -->
+      <g transform="translate(120,95)">
+        <rect x="-70" y="-45" width="90" height="44" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2" transform="rotate(-28)"/>
+        <rect x="-55" y="-50" width="90" height="44" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2" transform="rotate(-12)"/>
+        <rect x="-40" y="-52" width="90" height="44" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2" transform="rotate(6)"/>
+        <rect x="-25" y="-46" width="90" height="44" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2" transform="rotate(24)"/>
+        <!-- 帯封 -->
+        <rect x="-12" y="-54" width="24" height="48" fill="url(#goldGrad)" stroke="#78350f" stroke-width="1.5"/>
+        <text x="0" y="-26" font-size="11" font-weight="900" fill="#451a03" text-anchor="middle">壱万円</text>
+      </g>
+      <!-- 小判と金貨 -->
+      <ellipse cx="48" cy="112" rx="22" ry="13" fill="url(#goldGrad)" stroke="#78350f" stroke-width="2"/>
+      <text x="48" y="116" font-size="10" font-weight="900" fill="#451a03" text-anchor="middle">千両</text>
+      <ellipse cx="192" cy="112" rx="22" ry="13" fill="url(#goldGrad)" stroke="#78350f" stroke-width="2"/>
+      <text x="192" y="116" font-size="10" font-weight="900" fill="#451a03" text-anchor="middle">万両</text>
+      <circle cx="45" cy="36" r="14" fill="url(#goldGrad)" stroke="#fff" stroke-width="1.5"/>
+      <text x="45" y="41" font-size="13" font-weight="900" fill="#78350f" text-anchor="middle">¥</text>
+      <circle cx="195" cy="32" r="16" fill="url(#goldGrad)" stroke="#fff" stroke-width="1.5"/>
+      <text x="195" y="38" font-size="15" font-weight="900" fill="#78350f" text-anchor="middle">¥</text>
+    </svg>
+  </div>
+
+  <div id="milestoneBanner"></div>
+
+  <div id="rankCutin">
+    <div class="cutin-tag">⚡ RANK UP!! ⚡</div>
+    <div class="cutin-char" id="cutinAvatar"></div>
+    <div class="cutin-rank-title" id="cutinRankTitle"></div>
+    <div class="cutin-serif" id="cutinSerif"></div>
+  </div>
+
+  <div id="blackoutOverlay">
+    <div class="puchun-line"></div>
+  </div>
+
+  <div id="resultModal">
+    <div style="font-size:12px; color:#94a3b8; font-weight:800;">5-SPIN RESULT</div>
+    <div class="res-char" id="resAvatar"></div>
+    <div class="res-rank" id="resRank">Cランク 養分</div>
+    <div class="res-score" id="resScore">1,000 PT</div>
+    <button id="retryBtn">もう1回打つ（5回転）</button>
+  </div>
+</div>
+
+<!-- 収益化バナー広告スペース（320×50） -->
+<div id="ad-banner-container">
+  <!-- ▼▼▼ ここに広告タグ（320×50バナー）を貼り付け ▼▼▼ -->
+  <div class="ad-placeholder">AD SPACE (320×50)</div>
+  <!-- ▲▲▲ 広告タグここまで ▲▲▲ -->
+</div>
+
+<script>
+(() => {
+  // ===== 音声エンジン (Web Audio API) =====
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, type, duration, vol = 0.2, delay = 0, slideTo = null) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + duration);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+  }
+
+  // 先バレ「ポキュイン！」
+  function sfxSakibare() {
+    playTone(520, 'sine', 0.09, 0.35, 0, 1480);
+    playTone(1760, 'triangle', 0.45, 0.35, 0.08, 1320);
+    playTone(2640, 'sine', 0.35, 0.2, 0.09);
+  }
+
+  // 一発告知「キュイン！キュイン！キュイン！」
+  function sfxIppatsu() {
+    [0, 0.14, 0.28].forEach(d => {
+      playTone(900, 'sawtooth', 0.12, 0.28, d, 2400);
+      playTone(1800, 'sine', 0.12, 0.25, d, 3200);
+    });
+  }
+
+  // 激震バイブ重低音
+  function sfxVibe() {
+    playTone(65, 'sawtooth', 0.55, 0.35, 0, 48);
+  }
+
+  // 群予告音
+  function sfxGun() {
+    for (let i = 0; i < 8; i++) {
+      playTone(700 + i * 110, 'sine', 0.08, 0.16, i * 0.07);
+    }
+  }
+
+  // プチュン音
+  function sfxPuchun() {
+    playTone(900, 'square', 0.12, 0.3, 0, 60);
+  }
+
+  // ランク昇格・大当たりファンファーレ
+  function sfxFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => playTone(n, 'triangle', 0.28, 0.26, i * 0.08));
+  }
+
+  function sfxSkull() {
+    playTone(220, 'sawtooth', 0.35, 0.25, 0, 85);
+  }
+
+  // ===== 6段階ランク＆キャラクターSVG定義 =====
+  const RANKS = [
+    {
+      id: 'C', min: 0, name: 'Cランク 養分',
+      serif: '「あ…今月のバイト代が溶けた…」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="48" r="28" fill="#fed7aa"/>
+        <path d="M22 44 Q50 14 78 44 Q72 20 50 20 Q28 20 22 44" fill="#334155"/>
+        <path d="M35 45 L44 48 M65 45 L56 48" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="40" cy="52" r="2.5" fill="#1e293b"/><circle cx="60" cy="52" r="2.5" fill="#1e293b"/>
+        <path d="M38 56 Q36 66 38 70" stroke="#38bdf8" stroke-width="2.5" fill="none"/>
+        <path d="M42 66 Q50 59 58 66" stroke="#1e293b" stroke-width="2.5" fill="none"/>
+        <rect x="32" y="76" width="36" height="18" rx="4" fill="#78350f"/>
+        <text x="50" y="88" font-size="9" fill="#fef08a" text-anchor="middle" font-weight="bold">¥0</text>
+      </svg>`
+    },
+    {
+      id: 'B', min: 5000, name: 'Bランク ヒキ強',
+      serif: '「おっ、今日の台はちょっと違うぞ！」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="48" r="28" fill="#fed7aa"/>
+        <path d="M20 42 L34 22 L46 32 L54 18 L66 32 L80 42 Q50 26 20 42" fill="#1e293b"/>
+        <circle cx="40" cy="48" r="3" fill="#0f172a"/><circle cx="60" cy="48" r="3" fill="#0f172a"/>
+        <path d="M40 62 Q52 69 63 59" stroke="#0f172a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M26 78 L74 78 L80 98 L20 98 Z" fill="#0284c7"/>
+      </svg>`
+    },
+    {
+      id: 'A', min: 20000, name: 'Aランク 脳汁中毒',
+      serif: '「脳汁が止まらねぇ！！もっと回せ！！」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="48" r="28" fill="#fed7aa"/>
+        <path d="M18 40 L30 14 L46 28 L52 10 L64 28 L82 38 Q50 22 18 40" fill="#6b21a8"/>
+        <circle cx="40" cy="48" r="4.5" fill="#f43f5e"/><circle cx="60" cy="48" r="4.5" fill="#f43f5e"/>
+        <path d="M36 60 Q50 74 64 60 Z" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+        <rect x="64" y="58" width="28" height="18" rx="3" fill="#10b981" stroke="#064e3b" stroke-width="2"/>
+        <text x="78" y="70" font-size="9" fill="#fff" text-anchor="middle" font-weight="bold">¥¥¥</text>
+      </svg>`
+    },
+    {
+      id: 'S', min: 100000, name: 'Sランク 豪運の覇者',
+      serif: '「確率なんて俺の前では飾りだ！」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <polygon points="28,24 38,8 50,20 62,8 72,24" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+        <circle cx="50" cy="50" r="27" fill="#fed7aa"/>
+        <rect x="27" y="42" width="20" height="10" rx="2" fill="#0f172a"/>
+        <rect x="53" y="42" width="20" height="10" rx="2" fill="#0f172a"/>
+        <line x1="47" y1="46" x2="53" y2="46" stroke="#fbbf24" stroke-width="2.5"/>
+        <path d="M39 63 Q50 72 61 63" stroke="#0f172a" stroke-width="3" fill="none"/>
+        <path d="M22 78 L78 78 L86 100 L14 100 Z" fill="#f59e0b"/>
+      </svg>`
+    },
+    {
+      id: 'SS', min: 400000, name: 'SSランク 伝説の打ち手',
+      serif: '「全回転も虹演出もすべて掌の上…！」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#ff2a55" stroke-width="3" stroke-dasharray="6 4"/>
+        <circle cx="50" cy="50" r="27" fill="#fed7aa"/>
+        <path d="M18 42 L32 10 L50 24 L68 10 L82 42" fill="#fbbf24"/>
+        <circle cx="40" cy="48" r="4" fill="#fbbf24"/><circle cx="60" cy="48" r="4" fill="#fbbf24"/>
+        <path d="M38 62 Q50 72 62 62" stroke="#991b1b" stroke-width="3" fill="none"/>
+        <path d="M20 78 L80 78 L88 100 L12 100 Z" fill="#be123c"/>
+      </svg>`
+    },
+    {
+      id: 'GOD', min: 1000000, name: 'MAX RANK【GOD】',
+      serif: '「神域到達！！俺こそがパチンコ神だ！！」',
+      svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+        <polygon points="50,2 60,26 88,18 72,42 96,54 70,64 84,90 56,76 50,98 44,76 16,90 30,64 4,54 28,42 12,18 40,26" fill="#fef08a" opacity="0.55"/>
+        <path d="M16 44 L26 6 L42 24 L50 2 L58 24 L74 6 L84 44 Z" fill="#fde047" stroke="#b45309" stroke-width="2"/>
+        <circle cx="50" cy="52" r="25" fill="#ffedd5"/>
+        <circle cx="40" cy="50" r="4.5" fill="#38bdf8"/><circle cx="60" cy="50" r="4.5" fill="#38bdf8"/>
+        <path d="M37 64 Q50 75 63 64 Z" fill="#fff"/>
+        <path d="M22 78 L78 78 L86 100 L14 100 Z" fill="url(#goldGrad)"/>
+      </svg>`
+    }
+  ];
+
+  const MILESTONES = [5000, 20000, 100000, 400000, 1000000];
+
+  // ===== ゲーム状態 =====
+  const MAX_SPINS = 5;
+  let spinsLeft = MAX_SPINS;
+  let score = 1000;
+  let isFever = false;
+  let isSpinning = false;
+  let currentRankIdx = 0;
+  let passedMilestones = new Set();
+
+  // カスタム設定
+  const settings = {
+    sakibare: true,
+    ippatsu: false,
+    puchun: false,
+    customHidden: false
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem('5spingod_settings'));
+    if (saved) Object.assign(settings, saved);
+  } catch (e) {}
+
+  function saveSettings() {
+    try { localStorage.setItem('5spingod_settings', JSON.stringify(settings)); } catch (e) {}
+  }
+
+  // DOM参照
+  const cabinet = document.getElementById('cabinet');
+  const spinsDots = document.getElementById('spinsDots');
+  const rankBadge = document.getElementById('rankBadge');
+  const headerAvatar = document.getElementById('headerAvatar');
+  const headerRankName = document.getElementById('headerRankName');
+  const modePill = document.getElementById('modePill');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const deltaDisplay = document.getElementById('deltaDisplay');
+  const rouletteBar = document.getElementById('rouletteBar');
+  const pointer = document.getElementById('pointer');
+  const spinBtn = document.getElementById('spinBtn');
+  const flashOverlay = document.getElementById('flashOverlay');
+  const gunLayer = document.getElementById('gunLayer');
+  const moneyCutin = document.getElementById('moneyCutin');
+  const milestoneBanner = document.getElementById('milestoneBanner');
+  const rankCutin = document.getElementById('rankCutin');
+  const blackoutOverlay = document.getElementById('blackoutOverlay');
+  const resultModal = document.getElementById('resultModal');
+
+  // サイドLED初期化
+  ['leftLeds', 'rightLeds'].forEach(id => {
+    const el = document.getElementById(id);
+    for (let i = 0; i < 16; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'led-dot';
+      el.appendChild(dot);
+    }
+  });
+
+  // カスタムUI同期
+  function syncCustomUI() {
+    const map = [
+      ['optSakibare', 'sakibare'],
+      ['optIppatsu', 'ippatsu'],
+      ['optPuchun', 'puchun']
+    ];
+    map.forEach(([id, key]) => {
+      const btn = document.getElementById(id);
+      btn.classList.toggle('on', settings[key]);
+      btn.querySelector('.state').textContent = settings[key] ? 'ON' : 'OFF';
+    });
+    const panel = document.getElementById('customPanel');
+    const showBtn = document.getElementById('showCustomBtn');
+    if (settings.customHidden) {
+      panel.style.display = 'none';
+      showBtn.style.display = 'inline-block';
+    } else {
+      panel.style.display = 'block';
+      showBtn.style.display = 'none';
+    }
+  }
+
+  document.getElementById('optSakibare').onclick = () => { settings.sakibare = !settings.sakibare; saveSettings(); syncCustomUI(); };
+  document.getElementById('optIppatsu').onclick = () => { settings.ippatsu = !settings.ippatsu; saveSettings(); syncCustomUI(); };
+  document.getElementById('optPuchun').onclick = () => { settings.puchun = !settings.puchun; saveSettings(); syncCustomUI(); };
+  document.getElementById('hideCustomBtn').onclick = () => { settings.customHidden = true; saveSettings(); syncCustomUI(); };
+  document.getElementById('showCustomBtn').onclick = () => { settings.customHidden = false; saveSettings(); syncCustomUI(); };
+
+  // 確率構成（約100回に1回GODに到達する絶妙バランス）
+  function getSegments() {
+    if (isFever) {
+      return [
+        { key: 'skull', label: '💀', sub: '0%', pct: 0, cls: 'seg-skull' },
+        { key: 'small', label: '💰×2.2', sub: '40%', pct: 40, cls: 'seg-small' },
+        { key: 'big',   label: '💎×4.5', sub: '42%', pct: 42, cls: 'seg-big' },
+        { key: 'fever', label: '🔥×8',   sub: '18%', pct: 18, cls: 'seg-fever' }
+      ];
+    }
+    return [
+      { key: 'skull', label: '💀÷2',   sub: '26%', pct: 26, cls: 'seg-skull' },
+      { key: 'small', label: '💰×1.6', sub: '38%', pct: 38, cls: 'seg-small' },
+      { key: 'big',   label: '💎×3.2', sub: '24%', pct: 24, cls: 'seg-big' },
+      { key: 'fever', label: '🔥FEVER',sub: '12%', pct: 12, cls: 'seg-fever' }
+    ];
+  }
+
+  function renderBar() {
+    const segs = getSegments();
+    rouletteBar.innerHTML = '';
+    segs.forEach(s => {
+      if (s.pct <= 0) return;
+      const div = document.createElement('div');
+      div.className = `seg ${s.cls}`;
+      div.style.width = `${s.pct}%`;
+      div.innerHTML = `<span>${s.label}</span><small>${s.sub}</small>`;
+      rouletteBar.appendChild(div);
+    });
+  }
+
+  function renderSpins() {
+    spinsDots.innerHTML = '';
+    for (let i = 0; i < MAX_SPINS; i++) {
+      const orb = document.createElement('div');
+      orb.className = 'spin-orb';
+      if (i < spinsLeft) {
+        orb.classList.add(isFever ? 'fever' : 'active');
+      }
+      spinsDots.appendChild(orb);
+    }
+  }
+
+  function getRankIndex(pt) {
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (pt >= RANKS[i].min) idx = i;
+    }
+    return idx;
+  }
+
+  function updateRankUI(triggerCutin = false) {
+    const newIdx = getRankIndex(score);
+    const r = RANKS[newIdx];
+    rankBadge.className = `rank-badge rank-${r.id}`;
+    headerAvatar.innerHTML = r.svg;
+    headerRankName.textContent = r.name;
+
+    if (triggerCutin && newIdx > currentRankIdx) {
+      currentRankIdx = newIdx;
+      sfxFanfare();
+      document.getElementById('cutinAvatar').innerHTML = r.svg;
+      document.getElementById('cutinRankTitle').textContent = r.name;
+      document.getElementById('cutinSerif').textContent = r.serif;
+      rankCutin.style.display = 'flex';
+      setTimeout(() => { rankCutin.style.display = 'none'; }, 1650);
+    } else {
+      currentRankIdx = newIdx;
+    }
+  }
+
+  function checkMilestones() {
+    for (const m of MILESTONES) {
+      if (score >= m && !passedMilestones.has(m)) {
+        passedMilestones.add(m);
+        milestoneBanner.textContent = `🏆 ${m.toLocaleString()} PT越え!! 🏆`;
+        milestoneBanner.classList.remove('banner-slide');
+        void milestoneBanner.offsetWidth;
+        milestoneBanner.classList.add('banner-slide');
+      }
+    }
+  }
+
+  function setLed(colorName) {
+    cabinet.classList.remove('led-white', 'led-blue', 'led-green', 'led-red', 'led-gold', 'led-rainbow');
+    cabinet.classList.add(`led-${colorName}`);
+  }
+
+  function triggerFlash(type) {
+    flashOverlay.style.animation = 'none';
+    void flashOverlay.offsetWidth;
+    flashOverlay.style.animation = type === 'rainbow' ? 'flashRainbow 0.55s ease-out' : 'flashRed 0.5s ease-out';
+  }
+
+  function triggerGun() {
+    sfxGun();
+    const icons = ['🐱💰', '💴💴', '🪙✨', '🧧💰'];
+    for (let i = 0; i < 36; i++) {
+      const el = document.createElement('div');
+      el.className = 'gun-item';
+      el.textContent = icons[i % icons.length];
+      el.style.top = `${10 + Math.random() * 72}%`;
+      el.style.animationDelay = `${(i * 0.022).toFixed(3)}s`;
+      gunLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1400);
+    }
+  }
+
+  function showMoneyCutin() {
+    moneyCutin.style.display = 'flex';
+    setTimeout(() => { moneyCutin.style.display = 'none'; }, 700);
+  }
+
+  function wait(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  // ===== メインスピン処理 =====
+  async function handleSpin() {
+    if (isSpinning || spinsLeft <= 0) return;
+    initAudio();
+    isSpinning = true;
+    spinBtn.disabled = true;
+    deltaDisplay.textContent = '';
+
+    spinsLeft--;
+    renderSpins();
+
+    // 1. 内部抽選
+    const segs = getSegments();
+    const roll = Math.random() * 100;
+    let acc = 0;
+    let outcome = segs[segs.length - 1];
+    for (const s of segs) {
+      acc += s.pct;
+      if (roll < acc) { outcome = s; break; }
+    }
+
+    const isHot = (outcome.key === 'big' || outcome.key === 'fever');
+    const isWin = (outcome.key !== 'skull');
+
+    // 演出抽選
+    const doSakibare = settings.sakibare && isHot && Math.random() < 0.85;
+    const doIppatsu = settings.ippatsu && isWin && Math.random() < 0.55;
+    const doPuchun = isWin && !doIppatsu && Math.random() < (settings.puchun ? 0.42 : 0.08);
+    const doGun = isHot && !doIppatsu && Math.random() < 0.55;
+    const doVibe = isHot && !doIppatsu && Math.random() < 0.5;
+    const doLightning = (outcome.key === 'big' || outcome.key === 'fever') && !doIppatsu && !doPuchun && Math.random() < 0.45;
+
+    // 2. 押下瞬間演出（先バレ / 一発告知）
+    if (doSakibare) {
+      sfxSakibare();
+      triggerFlash('red');
+      setLed('red');
+    } else if (isHot) {
+      setLed('green');
+    } else {
+      setLed('blue');
+    }
+
+    if (doVibe) {
+      sfxVibe();
+      cabinet.classList.add('vibrate');
+    }
+    if (doGun) {
+      triggerGun();
+    }
+
+    // 目標停止位置の計算
+    let targetStart = 0;
+    let targetWidth = 20;
+    let sum = 0;
+    for (const s of segs) {
+      if (s.key === outcome.key) {
+        targetStart = sum;
+        targetWidth = s.pct;
+        break;
+      }
+      sum += s.pct;
+    }
+    const finalPos = targetStart + targetWidth * (0.25 + Math.random() * 0.5);
+
+    // 3. 一発告知ルート（0.1秒で虹告知即停止）
+    if (doIppatsu) {
+      sfxIppatsu();
+      triggerFlash('rainbow');
+      setLed('rainbow');
+      pointer.style.left = `${finalPos}%`;
+      await wait(350);
+    } else {
+      // 通常・煽り回転アニメーション
+      const duration = isHot ? 950 : 720;
+      const startTime = performance.now();
+      let lastTick = 0;
+
+      // 逆転プチュンなら一旦💀の位置(12%)に止める
+      const visualTarget = doPuchun ? 12 : (doLightning ? Math.max(30, targetStart - 8) : finalPos);
+
+      await new Promise(resolve => {
+        function frame(now) {
+          const p = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - p, 3);
+          const cur = (ease * 300 + visualTarget) % 100;
+          pointer.style.left = `${cur}%`;
+
+          if (now - lastTick > 55) {
+            playTone(320 + p * 380, 'sine', 0.03, 0.08);
+            lastTick = now;
+          }
+
+          if (p > 0.55 && isHot && !doSakibare) {
+            setLed(outcome.key === 'fever' ? 'gold' : 'red');
+          }
+
+          if (p < 1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+
+      // 稲妻滑り昇格演出
+      if (doLightning) {
+        playTone(1200, 'sawtooth', 0.18, 0.25, 0, 2200);
+        setLed('gold');
+        pointer.style.transition = 'left 0.18s ease-out';
+        pointer.style.left = `${finalPos}%`;
+        await wait(220);
+        pointer.style.transition = 'none';
+      }
+
+      // 逆転プチュン演出
+      if (doPuchun) {
+        sfxSkull();
+        await wait(450);
+        sfxPuchun();
+        blackoutOverlay.style.display = 'flex';
+        await wait(650);
+        blackoutOverlay.style.display = 'none';
+        sfxIppatsu();
+        triggerFlash('rainbow');
+        setLed('rainbow');
+        pointer.style.left = `${finalPos}%`;
+        await wait(300);
+      }
+    }
+
+    cabinet.classList.remove('vibrate');
+
+    // 4. 配当計算＆適用
+    const prevScore = score;
+    if (outcome.key === 'skull') {
+      score = Math.max(100, Math.floor(score * 0.5));
+      sfxSkull();
+      setLed('white');
+      deltaDisplay.style.color = '#f87171';
+      deltaDisplay.textContent = `💀 HALF... (-${(prevScore - score).toLocaleString()} PT)`;
+    } else if (outcome.key === 'small') {
+      const mult = isFever ? 2.2 : 1.6;
+      score = Math.floor(score * mult);
+      playTone(880, 'triangle', 0.25, 0.25);
+      deltaDisplay.style.color = '#38bdf8';
+      deltaDisplay.textContent = `💰 +${(score - prevScore).toLocaleString()} PT!`;
+    } else if (outcome.key === 'big') {
+      const mult = isFever ? 4.5 : 3.2;
+      score = Math.floor(score * mult);
+      sfxFanfare();
+      showMoneyCutin();
+      setLed('gold');
+      deltaDisplay.style.color = '#4ade80';
+      deltaDisplay.textContent = `💎 BIG WIN!! +${(score - prevScore).toLocaleString()} PT!!`;
+    } else if (outcome.key === 'fever') {
+      const mult = isFever ? 8.0 : 5.0;
+      score = Math.floor(score * mult);
+      isFever = true;
+      sfxFanfare();
+      showMoneyCutin();
+      cabinet.classList.add('fever-bg');
+      setLed('rainbow');
+      modePill.textContent = '🔥 FEVER RUSH（💀消滅中）🔥';
+      modePill.classList.add('fever');
+      spinBtn.classList.add('fever-btn');
+      renderBar();
+      renderSpins();
+      deltaDisplay.style.color = '#fde047';
+      deltaDisplay.textContent = `🔥 FEVER!! +${(score - prevScore).toLocaleString()} PT!!`;
+    }
+
+    scoreDisplay.innerHTML = `${score.toLocaleString()}<span>PT</span>`;
+    checkMilestones();
+    updateRankUI(true);
+
+    // 5. 5回転終了判定
+    if (spinsLeft <= 0) {
+      await wait(1150);
+      const finalRank = RANKS[currentRankIdx];
+      document.getElementById('resAvatar').innerHTML = finalRank.svg;
+      document.getElementById('resRank').textContent = finalRank.name;
+      document.getElementById('resScore').textContent = `${score.toLocaleString()} PT`;
+      resultModal.style.display = 'flex';
+    } else {
+      isSpinning = false;
+      spinBtn.disabled = false;
+    }
+  }
+
+  function resetGame() {
+    initAudio();
+    spinsLeft = MAX_SPINS;
+    score = 1000;
+    isFever = false;
+    isSpinning = false;
+    currentRankIdx = 0;
+    passedMilestones.clear();
+
+    cabinet.classList.remove('fever-bg', 'vibrate');
+    setLed('white');
+    modePill.textContent = 'NORMAL MODE';
+    modePill.classList.remove('fever');
+    spinBtn.classList.remove('fever-btn');
+    spinBtn.disabled = false;
+    scoreDisplay.innerHTML = `1,000<span>PT</span>`;
+    deltaDisplay.textContent = '';
+    pointer.style.left = '0%';
+    resultModal.style.display = 'none';
+
+    renderBar();
+    renderSpins();
+    updateRankUI(false);
+  }
+
+  spinBtn.addEventListener('click', handleSpin);
+  document.getElementById('retryBtn').addEventListener('click', resetGame);
+
+  // 初期起動
+  syncCustomUI();
+  resetGame();
+})();
+</script>
+</body>
+</html>
